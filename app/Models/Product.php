@@ -1141,34 +1141,49 @@ class Product extends Model
             return rtrim($cut, ' .,;:-');
         };
 
+        $priceTag = (float) $this->price > 0 ? money($this->price) : null;
+
         if (filled($this->meta_description)) {
-            return $limit((string) $this->meta_description);
+            $meta = trim(str_replace(['—', '–'], '-', (string) $this->meta_description));
+            $titlePrefix = mb_substr(trim($this->seoTitle()), 0, 32);
+            if ($titlePrefix !== '' && str_starts_with(strtolower($meta), strtolower($titlePrefix))) {
+                $withoutBuy = (string) preg_replace('/^buy\s+/i', '', $meta);
+                $lead = $this->isFree()
+                    ? 'Free instant access: '
+                    : ($priceTag ? "Instant delivery ({$priceTag}): " : 'Instant delivery in Pakistan: ');
+                $meta = $lead.$withoutBuy;
+            }
+
+            return $limit($meta);
         }
 
         $base = $this->cleanSummaryText();
-        $hasValidPrice = (float) $this->price > 0;
+        $hasValidPrice = $priceTag !== null;
+        $cleanName = trim((string) $this->name);
+        $hasQualifier = (bool) preg_match('/\b(subscription|account|plan|voucher|bundle|license|key|course|credits?|tokens?|api)\b/i', $cleanName);
+        $label = $hasQualifier ? $cleanName : "{$cleanName} subscription";
 
         if ($this->isFree()) {
             if ($base !== '') {
-                return $limit("Get {$this->name} for FREE with instant online access. {$base}");
+                return $limit("Free instant access to {$label} online. {$base}");
             }
 
-            return $limit("Get {$this->name} for FREE with instant automated delivery on your order page, no payment required.");
+            return $limit("Free instant access to {$label} with automated delivery on your order page, no payment required.");
         }
 
         if ($base !== '') {
             if ($hasValidPrice) {
-                return $limit("Buy {$this->name} subscription online (".money($this->price)."). {$base}");
+                return $limit("Instant delivery ({$priceTag}): {$label} in Pakistan. {$base}");
             }
 
-            return $limit("Buy {$this->name} subscription online with instant automated delivery. {$base}");
+            return $limit("Instant automated delivery: {$label} in Pakistan. {$base}");
         }
 
         if ($hasValidPrice) {
-            return $limit("Buy {$this->name} subscription online for ".money($this->price).'. Genuine access with instant digital delivery and replacement warranty.');
+            return $limit("Instant delivery ({$priceTag}): genuine {$label} in Pakistan via Easypaisa, JazzCash & USDT with warranty.");
         }
 
-        return $limit("Buy {$this->name} subscription online with instant automated delivery, verified access, and replacement warranty support.");
+        return $limit("Instant automated delivery: genuine {$label} in Pakistan with verified access and replacement warranty.");
     }
 
     public function seoKeywords(): string
@@ -1199,7 +1214,7 @@ class Product extends Model
             "{$cleanName} price in Pakistan",
             "buy {$cleanName}",
             "cheap {$cleanName} Pakistan",
-            "{$cleanName} {$itemType}",
+            ! str_contains($lowerName, strtolower($itemType)) ? "{$cleanName} {$itemType}" : null,
             "{$cleanName} instant delivery",
             strtolower($brand) !== strtolower($storeName) ? "{$brand} {$itemType} Pakistan" : null,
             $categoryKeyword,

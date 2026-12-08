@@ -243,7 +243,23 @@ class ProductController extends Controller
                 return redirect()->route('shop', [], 301);
             }
 
+            if (preg_match('/^express-?vpn-/i', $slug)) {
+                $vpnCategory = Category::query()->where('slug', 'vpn-security')->where('is_active', true)->first();
+
+                return $vpnCategory
+                    ? redirect()->route('categories.show', $vpnCategory, 301)
+                    : redirect()->route('shop', [], 301);
+            }
+
             abort(404);
+        }
+
+        if (! $product->is_active && preg_match('/^express-?vpn-/i', $slug)) {
+            $vpnCategory = Category::query()->where('slug', 'vpn-security')->where('is_active', true)->first();
+
+            return $vpnCategory
+                ? redirect()->route('categories.show', $vpnCategory, 301)
+                : redirect()->route('shop', [], 301);
         }
 
         abort_unless($product->is_active, 404);

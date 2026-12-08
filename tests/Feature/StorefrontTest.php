@@ -969,6 +969,19 @@ class StorefrontTest extends TestCase
         Setting::set('seo_same_as_urls', "https://www.trustpilot.com/review/sellmetools.com\nhttps://www.youtube.com/@sellmetools");
         $homeGeoHtml = $this->get(route('home'))->assertOk()->getContent();
         $this->assertStringContainsString('width="925" height="161"', $homeGeoHtml);
+        $this->assertStringContainsString('hreflang="en-PK"', $homeGeoHtml);
         $this->assertStringContainsString('"sameAs":["https://www.trustpilot.com/review/sellmetools.com","https://www.youtube.com/@sellmetools"]', $homeGeoHtml);
+
+        // 11. Dec 8 GSC & crawl fixes: retired Express VPN 404 -> 301 to VPN category, non-echoing CTR meta description, no duplicate "Subscription subscription" keyword
+        $vpnCat = Category::create(['name' => 'VPN & Security', 'slug' => 'vpn-security', 'is_active' => true]);
+        $this->get('/products/express-vpn-2-years-subscription')
+            ->assertRedirect(route('categories.show', $vpnCat))
+            ->assertStatus(301);
+
+        $liMetaDesc = $li->seoDescription();
+        $this->assertFalse(str_starts_with(strtolower($liMetaDesc), strtolower(mb_substr($li->seoTitle(), 0, 32))));
+        $this->assertStringContainsString('LinkedIn Career 3 Months All Users Subscription', $liMetaDesc);
+        $this->assertLessThanOrEqual(155, mb_strlen($liMetaDesc));
+        $this->assertStringNotContainsString('Subscription subscription', $li->seoKeywords());
     }
 }

@@ -141,7 +141,7 @@
     @endif
     @if (! str_starts_with(strtolower((string) $robots), 'noindex') && rtrim((string) $canonicalUrl, '/') === rtrim((string) url()->current(), '/'))
         <link rel="alternate" hreflang="en" href="{{ $canonicalUrl }}">
-        <link rel="alternate" hreflang="en-pk" href="{{ $canonicalUrl }}">
+        <link rel="alternate" hreflang="en-PK" href="{{ $canonicalUrl }}">
         <link rel="alternate" hreflang="x-default" href="{{ $canonicalUrl }}">
     @endif
 
