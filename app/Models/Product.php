@@ -187,6 +187,18 @@ class Product extends Model
                 $product->fixed_price = 0;
                 $product->price = 0;
             }
+            if ($product->markup_value === null || $product->markup_value === '') {
+                $product->markup_value = 0;
+            }
+            if ($product->price === null || $product->price === '') {
+                $product->price = 0;
+            }
+            if ($product->available_stock === null || $product->available_stock === '') {
+                $product->available_stock = 0;
+            }
+            if ($product->sort === null || $product->sort === '') {
+                $product->sort = 0;
+            }
 
             if (blank($product->meta_title) || blank($product->meta_description) || blank($product->meta_keywords) || blank($product->short_description) || blank($product->description)) {
                 $autoSeo = AiSeoAgent::generateForProduct(

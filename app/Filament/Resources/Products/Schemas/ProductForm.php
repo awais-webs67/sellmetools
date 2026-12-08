@@ -130,6 +130,7 @@ class ProductForm
                             ->rule('numeric')
                             ->rule('min:0')
                             ->default(20)
+                            ->dehydrateStateUsing(fn ($state): float => is_numeric($state) ? max(0.0, (float) $state) : 0.0)
                             ->live(debounce: 250)
                             ->afterStateUpdated(function ($state, callable $set, Get $get, ?Product $record): void {
                                 if ($state === null || $state === '' || ! is_numeric($state)) {
