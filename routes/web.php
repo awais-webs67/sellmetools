@@ -138,7 +138,7 @@ Route::get('/pages/{page}', PageController::class)
     ->whereIn('page', ['about', 'terms', 'privacy', 'refund', 'contact', 'faq'])
     ->name('pages.show');
 Route::post('/pages/contact', [PageController::class, 'submitContact'])
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:3,10')
     ->name('pages.contact.submit');
 
 // Secret VIP Reseller Portals (e.g. mydomain.com/ali or mydomain.com/r/ali)

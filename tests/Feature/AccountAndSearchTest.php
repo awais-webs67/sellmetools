@@ -100,14 +100,60 @@ class AccountAndSearchTest extends TestCase
             ->assertOk()
             ->assertSee('Who We Are');
 
+        $contactPage = $this->get(route('pages.show', 'contact'))->assertOk();
+        $contactPage->assertSee('Quick Security Check');
+
+        $answer = (int) session('contact_math_answer');
+        $validToken = \App\Http\Controllers\PageController::signTimestamp(now()->subSeconds(10)->timestamp);
+
+        $mailerMock = $this->mock(\App\Services\EmailNotifier::class);
+        $mailerMock->shouldReceive('sendContactMessage')->once()->andReturn(true);
+
+        // 1. Honeypot bot is silently blocked (0 emails sent)
         $this->post(route('pages.contact.submit'), [
-            'name' => 'Ali Khan',
-            'email' => 'ali@example.com',
-            'phone' => '03001234567',
-            'order_number' => 'SMT-100200',
+            '_contact_ts' => $validToken,
+            'website' => 'https://spam-bot.example',
+            'name' => 'Bot Name',
+            'email' => 'bot@example.com',
             'subject' => 'Order & Payment Verification',
-            'message' => 'Please verify my Easypaisa payment for Order SMT-100200.',
-        ])
+            'message' => 'This should never trigger an email.',
+            'security_answer' => $answer,
+        ])->assertRedirect(route('pages.show', 'contact'));
+
+        // 2. Instant (<3s) bot is silently blocked (0 emails sent)
+        $this->post(route('pages.contact.submit'), [
+            '_contact_ts' => \App\Http\Controllers\PageController::signTimestamp(now()->timestamp),
+            'name' => 'Fast Bot',
+            'email' => 'fast@example.com',
+            'subject' => 'Order & Payment Verification',
+            'message' => 'Submitted instantly without reading the form.',
+            'security_answer' => $answer,
+        ])->assertRedirect(route('pages.show', 'contact'));
+
+        // 3. Gibberish spam payload (like "gsmvmzzovx" / "qxrnghzlwtytzjzyvvivxvyrnhuyxk") is blocked (0 emails sent)
+        $this->post(route('pages.contact.submit'), [
+            '_contact_ts' => $validToken,
+            'name' => 'gsmvmzzovx',
+            'email' => 'domenic.trolla@gmail.com',
+            'phone' => '+1-142-725-7759',
+            'order_number' => 'osvprvwjtn',
+            'subject' => 'Order & Payment Verification',
+            'message' => 'qxrnghzlwtytzjzyvvivxvyrnhuyxk',
+            'security_answer' => $answer,
+        ])->assertRedirect(route('pages.show', 'contact'));
+
+        // 4. Genuine human submission passes and sends exactly 1 email (to admin only)
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class)
+            ->post(route('pages.contact.submit'), [
+                '_contact_ts' => $validToken,
+                'name' => 'Ali Khan',
+                'email' => 'ali@example.com',
+                'phone' => '03001234567',
+                'order_number' => 'SMT-100200',
+                'subject' => 'Order & Payment Verification',
+                'message' => 'Please verify my Easypaisa payment for Order SMT-100200.',
+                'security_answer' => $answer,
+            ])
             ->assertRedirect(route('pages.show', 'contact'))
             ->assertSessionHas('contact_sent');
     }

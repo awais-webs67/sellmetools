@@ -68,6 +68,14 @@
 
         <form action="{{ route('pages.contact.submit') }}" method="post" class="space-y-4">
             @csrf
+            <input type="hidden" name="_contact_ts" value="{{ $contactTsToken ?? \App\Http\Controllers\PageController::signTimestamp(now()->timestamp) }}">
+            {{-- Invisible anti-spam honeypot fields --}}
+            <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;opacity:0;pointer-events:none;height:0;overflow:hidden;">
+                <label for="contact-website">Website</label>
+                <input id="contact-website" type="text" name="website" value="" tabindex="-1" autocomplete="off">
+                <label for="contact-company-url">Company URL</label>
+                <input id="contact-company-url" type="text" name="company_url" value="" tabindex="-1" autocomplete="off">
+            </div>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="contact-name" class="label">Your Full Name *</label>
@@ -126,6 +134,16 @@
                 <label for="contact-message" class="label">Your Message *</label>
                 <textarea id="contact-message" name="message" rows="4" required minlength="10" maxlength="2500" placeholder="Write your question, Transaction ID details or the subscription plan you need help with..." class="input">{{ old('message') }}</textarea>
                 @error('message')
+                    <p class="mt-1 text-xs text-danger">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div class="max-w-xs">
+                <label for="contact-security-answer" class="label">
+                    Quick Security Check: What is {{ $mathA ?? session('contact_math_a', 3) }} + {{ $mathB ?? session('contact_math_b', 4) }}? *
+                </label>
+                <input id="contact-security-answer" type="number" name="security_answer" inputmode="numeric" required placeholder="Enter the sum" class="input font-mono">
+                @error('security_answer')
                     <p class="mt-1 text-xs text-danger">{{ $message }}</p>
                 @enderror
             </div>

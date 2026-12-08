@@ -340,26 +340,9 @@ class EmailNotifier
             ]);
         }
 
-        // 2. Send Auto-Reply Confirmation ("Thank you for contacting us") to the Customer
-        if (! empty($data['email']) && filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-            try {
-                Mail::mailer(self::MAILER)->send([
-                    'html' => 'emails.contact-autoreply',
-                    'text' => 'emails.contact-autoreply-text',
-                ], [
-                    'inquiry' => $data,
-                    'storeName' => $storeName,
-                ], function ($message) use ($data, $storeName) {
-                    $message->to($data['email'], $data['name'] ?? null)
-                        ->subject("We received your message - {$storeName} Support");
-                    $this->applyReplyTo($message);
-                });
-            } catch (\Throwable $e) {
-                Log::warning('Failed to send contact auto-reply to customer: '.$e->getMessage(), [
-                    'email' => $data['email'],
-                ]);
-            }
-        }
+        // Note: Do NOT send automatic outbound auto-replies to unverified guest contact-form emails,
+        // because spam bots abuse public forms with fake addresses to trigger SMTP bounce storms (backscatter)
+        // and damage domain sender reputation. The storefront already displays an immediate confirmation banner.
 
         return $sentToAdmin;
     }
